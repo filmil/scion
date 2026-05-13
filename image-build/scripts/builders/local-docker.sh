@@ -34,16 +34,33 @@ builder_check() {
 }
 
 builder_prepare() {
+  # If we're not pushing, we're building for the local Docker daemon. We MUST
+  # use the 'default' builder because named builders (which use the
+  # docker-container driver) have isolated image stores. If we build
+  # core-base in one step and scion-base in the next, the second step won't
+  # see the image in the first step's isolated store.
+  if [[ "${PUSH}" != "true" ]]; then
+    BUILDX_INSTANCE="default"
+  fi
+
   if [[ "${DRY_RUN:-false}" == "true" ]]; then
-    echo "[dry-run] docker buildx create --name ${BUILDX_INSTANCE} --use   # if missing"
+    echo "[dry-run] docker buildx use ${BUILDX_INSTANCE}"
+    if [[ "${BUILDX_INSTANCE}" != "default" ]]; then
+      echo "[dry-run] docker buildx create --name ${BUILDX_INSTANCE} --use   # if missing"
+    fi
     echo "[dry-run] docker buildx inspect --bootstrap"
     return 0
   fi
-  if ! docker buildx inspect "${BUILDX_INSTANCE}" >/dev/null 2>&1; then
-    echo "Creating buildx builder '${BUILDX_INSTANCE}'..."
-    docker buildx create --name "${BUILDX_INSTANCE}" --use
+
+  if [[ "${BUILDX_INSTANCE}" != "default" ]]; then
+    if ! docker buildx inspect "${BUILDX_INSTANCE}" >/dev/null 2>&1; then
+      echo "Creating buildx builder '${BUILDX_INSTANCE}'..."
+      docker buildx create --name "${BUILDX_INSTANCE}" --use
+    else
+      docker buildx use "${BUILDX_INSTANCE}"
+    fi
   else
-    docker buildx use "${BUILDX_INSTANCE}"
+    docker buildx use default
   fi
   docker buildx inspect --bootstrap >/dev/null
 }

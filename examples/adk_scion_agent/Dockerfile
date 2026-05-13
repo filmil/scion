@@ -27,7 +27,7 @@
 # At runtime, scion wraps CMD in a tmux session so that `scion message` can
 # deliver user input via send-keys into ADK's interactive input() loop.
 
-ARG BASE_IMAGE
+ARG BASE_IMAGE=scion-base:latest
 FROM ${BASE_IMAGE}
 
 USER root
